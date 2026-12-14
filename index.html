@@ -1,0 +1,381 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Деканат · КубГУ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#192f4c;font:15px/1.5 "Segoe UI",sans-serif}header{background:#122d4e;color:white}nav,main{max-width:1220px;margin:auto;padding:20px 4%}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav strong{font-size:21px;margin-right:auto}nav strong:before{content:'Д';display:inline-block;text-align:center;background:#54e1c4;color:#123754;border-radius:9px;width:34px;margin-right:12px}button,a,input,select{font:inherit;border-radius:9px;padding:10px 14px;border:1px solid #d6dfeb;background:white;color:inherit;max-width:100%;min-width:0}button,a{cursor:pointer;font-weight:600;text-decoration:none}button:hover,a:hover{border-color:#008b80;color:#008072}nav button{background:transparent;color:#c7d7e8;border:none}nav button.active,nav button:hover{color:white;background:#2c4969}.primary,.primary:hover{background:#006f66;color:white;border-color:#006f66}h1{font-size:30px;margin:12px auto 12px 0}h2,h3,p{margin:0 0 12px}article,dialog,.box{background:white;border:1px solid #dfe6ef;border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 3px 8px #18375304}small,label,.muted{color:#566a82;font-size:14px}label{display:block;flex:1;min-width:125px}input,select{display:block;width:100%;margin-top:5px;color:#142d46}form>*{margin-bottom:14px}dialog{margin:auto;width:min(670px,96%);color:inherit;max-height:92dvh}dialog::backdrop{background:#0e223c80}.grow{flex:1;overflow-wrap:anywhere}.stats,.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{padding:16px;background:#fff;border-radius:12px;border:1px solid #dde5ef}.stats b{font-size:26px;display:block}.steps{grid-template-columns:repeat(8,1fr);margin:18px 0 8px}.steps button{font-size:13px;font-weight:500;min-height:84px;padding:6px;overflow-wrap:anywhere}.steps i{display:block;margin:4px auto;width:22px;height:22px;border:2px solid #b1bfd0;border-radius:6px;font-style:normal}.s1{background:#e8f1ff;color:#2156aa}.s1 i{background:#3374dd;border-color:#3374dd}.s2{background:#e1f7f0;color:#006654}.s2 i{border:none;background:#00866c;color:white}.late,.danger{color:#b22b3a}.late{border-color:#e3888e;background:#fff0f0}.late i{background:#c33245}summary{cursor:pointer;color:#436384}details{margin-top:14px}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#173651;color:white;padding:12px 20px;border-radius:12px;z-index:5}.student{display:grid;grid-template-columns:3fr repeat(4,1fr) 1.4fr auto;align-items:end;gap:7px;margin:12px 0}.student label{min-width:0}.student input{padding:9px 5px}output{padding-bottom:10px;color:#007367;font-weight:bold}.empty{text-align:center;padding:44px 12px}hr{border:0;border-bottom:1px solid #e3eaf0}article{overflow-wrap:anywhere}
+@media(max-width:900px){.steps{grid-template-columns:repeat(4,1fr)}nav{gap:4px}nav button{padding:9px}nav strong{width:100%}.student{grid-template-columns:repeat(4,1fr)}.student label:first-child{grid-column:1/-1}.student output{grid-column:span 3}}
+@media(max-width:560px){body{font-size:14px}nav button{padding:7px 5px;font-size:13px}.steps{grid-template-columns:repeat(2,1fr)}article,.box,dialog{padding:14px}.stats div{padding:9px;font-size:12px}.stats{gap:5px}h1{font-size:24px}.row{gap:7px}.grow{flex-basis:100%}}
+
+.journal-scroll{overflow:auto;max-height:58vh;margin:12px 0}
+.journal{width:100%;border-spacing:0;border-collapse:separate}
+.journal th,.journal td{padding:5px;border-right:1px solid #dfe6ef;border-bottom:1px solid #dfe6ef;background:#fff}
+.journal th{position:sticky;top:0;background:#e8eff7;z-index:2}
+.journal .student-name{position:sticky;left:42px;min-width:195px;max-width:245px;width:28%;z-index:1}
+.journal th.student-name,.journal th.number{z-index:3}
+.journal .number{position:sticky;left:0;width:42px;min-width:42px;text-align:center;z-index:1}
+.journal th{position:static}.journal th.student-name,.journal th.number{position:sticky}
+.journal .subhead{min-width:88px;font-size:12px}
+.journal .subject select{display:inline-block;width:calc(100% - 39px);padding:5px;margin:6px 0 0}
+.journal .subject button{padding:5px 8px}
+.journal .credit{min-width:110px;padding:5px}
+.summary-table th,.summary-table td{padding:5px 10px;text-align:left}
+.journal input{margin:0;padding:7px}
+.journal .subject{min-width:122px}
+.journal .grade{width:52px;margin:auto;text-align:center}
+.journal output{white-space:nowrap}
+.group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.group-card{text-align:left;padding:14px;min-height:76px}
+.group-card span{display:block;color:#566a82;font-size:13px;font-weight:400}
+.group-section{margin:18px 0}
+</style>
+<header><nav><strong>Деканат <small style="color:#aacee7">КубГУ</small></strong></nav></header>
+<main></main><dialog></dialog><div id=toast hidden></div>
+<script>
+const $=s=>document.querySelector(s), main=$('main'),modal=$('dialog'),tabs=['Приказы','Архив','Журнал','Настройки']
+let page=0,D,items,timer,legacy,journalRates,journalDirty=false
+const e=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const dt=t=>new Date(t*1000).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),day=s=>s?s.split('-').reverse().join('.'):'Без даты'
+const field=(key,label,value='',type='text',extra='required')=>`<label>${label}<input name="${key}" type="${type}" value="${e(value)}" ${extra}></label>`
+const find=id=>items.find(x=>x.id===id)||{}
+function toast(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,4200)}
+async function api(action,p={}){
+ let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action})})
+ if(!res.ok)throw Error((await res.json()).error)
+ return res.json()
+}
+window.onunhandledrejection=ev=>{if(modal.open)alert(ev.reason.message);else toast(ev.reason.message||'Нет связи с сервером')}
+async function change(action,id,p={}){
+ let res=await api(action,{id,version:find(id).version,...p})
+ modal.close();await go(page);toast(res.msg)
+}
+function formData(f){return Object.fromEntries(new FormData(f))}
+const late=s=>s[1]===1&&D.now-s[2]>172800
+async function go(n){
+ if(!canLeaveJournal())return
+ journalDirty=false
+ D=await api('list');items=D.items;page=n
+ $('nav').innerHTML=$('strong').outerHTML+tabs.map((t,i)=>`<button class="${i===n?'active':''}" onclick="go(${i})">${t}</button>`).join('')
+ if(n===2)return groupList()
+ if(n===3)return settings()
+ let orders=items.filter(x=>x.kind==='order'&&!x.archive)
+ main.innerHTML=`<div class=row><h1>${n?'Архив приказов':'Приказы'}</h1>${n?'':'<button class=primary onclick="edit()">＋ Новый приказ</button>'}</div>
+ ${n?'':`<div class=stats><div>Активные<b>${orders.length}</b></div><div>На подписи<b>${orders.filter(x=>x.steps.some(s=>s[1]===1)).length}</b></div><div class=danger>Более 48 ч<b>${orders.filter(x=>x.steps.some(late)).length}</b></div></div>`}
+ <form class="row box" id=filters oninput="show()" onsubmit="return false">${field('q','Название или номер','','search','')+field('type','Тип приказа','','search','')+field('from','Дата с','','date','')+field('to','Дата по','','date','')}<button type=button onclick="this.form.reset();show()">Сбросить</button></form>
+ ${n?'':'<p class=muted>Нажмите на этап, чтобы изменить статус.　□ Не передан　<span style="color:#2156aa">■ Передан</span>　<span style="color:#007361">✓ Подписан</span></p>'}<section></section>`
+ show()
+}
+function show(){
+ let f=formData($('#filters')),match=(a,b)=>a.toLowerCase().includes(b.trim().toLowerCase())
+ let list=items.filter(r=>r.kind==='order'&&!!r.archive===!!page&&match(r.title+' '+r.number,f.q)&&match(r.type,f.type)&&(!f.from||r.date>=f.from)&&(!f.to||r.date&&r.date<=f.to))
+ $('section').innerHTML=list.map(r=>`<article ${!page&&r.steps.some(late)?'style="border-color:#de6976"':''}>
+ <div class=row><div class=grow><small>${e(r.type)} · ${r.number?'№ '+e(r.number):'Без номера'} · ${day(r.date)}</small><h3>${e(r.title)}</h3></div>
+ ${page?`<small>В архиве с ${dt(r.archive)}</small><button onclick="confirm('Вернуть приказ в активные?')&&change('restore',${r.id})">Восстановить</button>`:`<button onclick="edit(${r.id})">Изменить</button><button onclick="confirm('Перенести в архив вручную?')&&change('archive',${r.id})">В архив</button>`}</div>
+ ${page?'':`<div class=steps>${r.steps.map(([name,state,t],i)=>`<button class="s${state} ${late(r.steps[i])?'late':''}" onclick="step(${r.id},${i})" title="${['Передать','Отметить подписание','Сбросить'][state]}"><i>${state===2?'✓':''}</i>${e(name)}${state?'<br>'+dt(t):''}${late(r.steps[i])?'<br>Более 48 ч':''}</button>`).join('')}</div>
+ ${r.steps.every(s=>s[1]===2)?'<p>Все подписи получены. '+(r.number?'Можно вернуть в архив.':'Добавьте номер для архивации.')+'</p>':''}`}
+ <details><summary>История движения (${r.history.length})</summary>${r.history.slice().reverse().map(([t,msg])=>`<hr><small>${dt(t)}</small>　${e(msg)}`).join('')}</details></article>`).join('')||`<article class=empty><h3>${Object.values(f).some(Boolean)?'Совпадений нет':page?'Архив пока пуст':'Активных приказов пока нет'}</h3>${page?'После подписания всех этапов приказ с номером попадёт сюда автоматически.':Object.values(f).some(Boolean)?'Попробуйте изменить фильтры.':'Создайте приказ и отметьте передачу на согласование.'}</article>`
+}
+function edit(id){
+ let r=find(id)
+ modal.innerHTML=`<form><h2>${id?'Карточка приказа':'Новый приказ'}</h2>${field('title','Название',r.title)+field('type','Тип приказа',r.type,'text','required list=types')}<datalist id=types><option>Стипендиальный</option><option>Отчисление</option><option>Зачисление</option></datalist><div class=row>${field('number','Номер',r.number,'text','')+field('date','Дата приказа',r.date,'date','')}</div><small>Номер и дату можно добавить позже.</small><div class=row><button class=primary>Сохранить</button><button type=button onclick="modal.close()">Отмена</button></div></form>`
+ $('dialog form').onsubmit=ev=>{ev.preventDefault();change('order',id,formData(ev.target))}
+ modal.showModal()
+}
+function step(id,index){
+ let [name,state]=find(id).steps[index]
+ if(state===1){
+ modal.innerHTML=`<h2>${e(name)}</h2><div class=row><button class=primary onclick="change('step',${id},{index:${index}})">Подписан</button><button onclick="change('step',${id},{index:${index},reset:true})">Вернули без подписи</button><button onclick="modal.close()">Отмена</button></div>`
+ modal.showModal()
+ }else if(!state||confirm('Сбросить подпись?'))change('step',id,{index})
+}
+function settings(){
+ let c=D.cfg
+ main.innerHTML=`<h1>Настройки</h1><form class=box><h3>Согласование новых приказов</h3>${field('stages','Этапы через запятую',c.stages)}<h3>Стипендии</h3><div class=row>${field('basic','Обычная, ₽',c.basic,'number')+field('high','Повышенная, ₽',c.high,'number')}</div><button class=primary>Сохранить</button></form>
+ <section class=box><h2>Направления подготовки</h2><ul>${c.programs.map(program=>`<li>${e(program)}</li>`).join('')}</ul>
+ <form id=program-form class=row>${field('program','Код и название направления')}<button class=primary>Добавить направление</button></form></section>`
+ $('form').onsubmit=ev=>{ev.preventDefault();change('config',c.id,formData(ev.target))}
+ $('#program-form').onsubmit=async ev=>{
+   ev.preventDefault()
+   const button=ev.submitter
+   button.disabled=true
+   try{
+     const res=await api('add_program',{...formData(ev.target),id:c.id,version:c.version})
+     await go(3)
+     toast(res.msg)
+   }finally{button.disabled=false}
+ }
+}
+function programField(selected=''){
+ const options=D.cfg.programs.includes(selected)||!selected?D.cfg.programs:[...D.cfg.programs,selected]
+ return `<label>Направление подготовки<select name="program"><option value="">Не выбрано</option>
+ ${options.map(value=>`<option value="${e(value)}" ${value===selected?'selected':''}>${e(value)}</option>`).join('')}</select></label>`
+}
+function semesterLabel(record,number){
+ const term=record.semester_in_course||((number-1)%2+1)
+ const course=record.course?`${e(record.course)}-й курс · `:''
+ return `${course}${term}-й семестр`
+}
+function canLeaveJournal(){
+ return !journalDirty||confirm('В журнале есть несохранённые изменения. Выйти без сохранения?')
+}
+window.addEventListener('beforeunload',event=>{
+ if(journalDirty){event.preventDefault();event.returnValue=''}
+})
+const groupKey=name=>name.toLocaleLowerCase('ru')
+async function loadGroups(){
+ D=await api('list')
+ items=D.items
+}
+function groupList(){
+ if(!canLeaveJournal())return
+ journalDirty=false
+ const latest=new Map()
+ for(const group of items.filter(x=>x.kind==='group')){
+   const key=groupKey(group.group)
+   if(!latest.has(key)||(!latest.get(key).journal&&group.journal))latest.set(key,group)
+ }
+ const courses=new Map()
+ for(const group of latest.values()){
+   const course=Number(group.course)||0
+   if(!courses.has(course))courses.set(course,[])
+   courses.get(course).push(group)
+ }
+ const headings=Array.from(courses.entries()).sort(([a],[b])=>(a||Infinity)-(b||Infinity))
+ main.innerHTML=`<div class=row><h1>Журнал</h1><button class=primary onclick="createGroup()">＋ Добавить группу</button></div>
+ ${headings.map(([course,groups])=>`<section class=group-section><h2>${course?course+'-й курс':'Курс не указан'}</h2><div class=group-grid>
+ ${groups.sort((a,b)=>a.group.localeCompare(b.group,'ru',{numeric:true})).map(group=>`<button class=group-card onclick="openGroup(${group.id})">
+ ${e(group.group)}<span>${group.journal?.students.length??group.rows.length} студ. · ${group.journal?.subjects.length??0} дисципл.</span>
+ ${group.program?`<span>${e(group.program)}</span>`:''}</button>`).join('')}</div></section>`).join('')||'<article class=empty>Добавьте первую группу, чтобы открыть её журнал.</article>'}`
+}
+function createGroup(){
+ modal.innerHTML=`<form><h2>Добавить группу</h2>
+ ${field('group','Название группы')}
+ ${field('course','Курс',1,'number','min=1 max=99 required')}
+ ${programField()}
+ <div class=row><button class=primary>Добавить</button><button type=button onclick="modal.close()">Отмена</button></div></form>`
+ modal.querySelector('form').onsubmit=async ev=>{
+   ev.preventDefault()
+   const button=ev.submitter
+   button.disabled=true
+   try{
+     const res=await api('create_group',formData(ev.target))
+     modal.close()
+     await loadGroups()
+     openGroup(res.id)
+     toast(res.msg)
+   }finally{button.disabled=false}
+ }
+ modal.showModal()
+}
+function openGroup(id,semester){
+ if(!canLeaveJournal())return false
+ journalDirty=false
+ const group=find(id),c=D.cfg
+ const current=group.semester||1
+ const past=group.past_semesters||[]
+ const snapshot=past.find(value=>value.semester===semester)
+ const r=snapshot||group
+ const selected=snapshot?.semester||current
+ journalRates=snapshot?.rates||[c.basic,c.high]
+ legacy=!!r.rows&&!r.journal
+ const earlier=items.filter(x=>x.kind==='group'&&x.id!==id&&groupKey(x.group)===groupKey(r.group))
+ const fileSuffix=' — '+r.group.replaceAll('/','-').replaceAll('\\','-')
+ const files=D.files.filter(([, ,name,groupId,fileSemester])=>(fileSemester||1)===selected&&
+   (groupId===id||(groupId==null&&name.endsWith(fileSuffix))))
+ main.innerHTML=`<div class=row><button onclick="groupList()">← Все группы</button><h1>${e(r.group)}</h1>
+   ${r.course?`<span>${e(r.course)}-й курс</span>`:''}</div>
+ ${!legacy?`<div class=row><label>Семестр<select id=semester-select onchange="switchSemester(${id},${selected},this)"><option value="${current}">${semesterLabel(group,current)} · текущий</option>
+ ${past.slice().reverse().map(value=>`<option value="${value.semester}" ${value.semester===selected?'selected':''}>${semesterLabel(value,value.semester)} · завершён</option>`).join('')}</select></label>
+ ${snapshot?'<p class=muted>Завершённый семестр доступен для просмотра.</p>':'<button type=submit form=group-form value=semester>Начать новый семестр</button>'}</div>`:''}
+ <form id=group-form class=box oninput="journalDirty=true;calc()">
+ <div class=row>${field('group','Название группы',r.group)+programField(r.program)+field('course','Курс',r.course,'number',r.course?'readonly':'min=1 max=99')}</div>
+ <h2>${legacy?'Оценки из сохранённой ведомости':'Журнал группы'}</h2>
+ ${legacy&&!earlier.some(g=>g.journal)?`<button type=button onclick="startJournal(${id})">Создать журнал по дисциплинам</button>`:''}
+ ${legacy?'<section></section>':'<div class=journal-scroll></div><p class=muted>Tab перемещает по полям, Enter — на строку ниже. При расчёте используются основные числовые оценки.</p><details><summary>Итоги успеваемости</summary><div id=journal-summary class=journal-scroll></div></details>'}
+ <div class=row><button type=button onclick="addStudent()">＋ Студент</button>${legacy?'':'<button type=button onclick="addSubject()">＋ Дисциплина</button>'}</div>
+ <hr><h2>Стипендиальные документы</h2>
+ <p class=muted>Обычная стипендия — ${journalRates[0]} ₽, повышенная за все пятёрки — ${journalRates[1]} ₽. Тройки и двойки исключают назначение.</p>
+ <div class=row>${field('start','Период с',r.start,'date','')+field('end','Период по',r.end,'date','')}</div><h3 id=total></h3>
+ <div class=row><button value=save>Сохранить журнал</button><button class=primary value=generate>Сформировать документы</button>
+ ${legacy&&r.course?`<button value=promote>Перевести на следующий курс</button>`:''}</div></form>
+ <h2 id=group-documents>Документы Word</h2>
+ ${files.length?files.map(([i,t,name])=>`<article class=row><div class=grow><b>${e(name)}</b><br><small>${dt(t)} · до ${dt(t+2592000)}</small></div><a href="/word/${i}">Скачать .docx</a></article>`).join(''):'<p class=muted>У этой группы пока нет сформированных документов.</p>'}
+ ${earlier.length?`<details><summary>Другие сохранённые ведомости этой группы</summary><div class=row>
+ ${earlier.map(g=>`<button onclick="openGroup(${g.id})">${day(g.start)} — ${day(g.end)}</button>`).join('')}</div></details>`:''}`
+ if(legacy){r.rows.forEach(student);calc()}
+ else paintJournal(r.journal)
+ if(snapshot){
+   $('#group-form').querySelectorAll('input,select').forEach(field=>field.disabled=true)
+   $('#group-form').querySelectorAll('button').forEach(button=>button.remove())
+   return
+ }
+ $('#group-form').onsubmit=async ev=>{
+   ev.preventDefault()
+   const f=ev.target, action=ev.submitter.value
+   if(action==='promote'&&!confirm(`Перевести группу на ${Number(r.course)+1}-й курс и сохранить журнал?`))return
+   if(action==='semester'){
+     const second=(group.semester_in_course||((current-1)%2+1))===2
+     const message=second
+       ?'Завершить второй семестр и перевести группу на следующий курс? Журнал сохранится, а список студентов перейдёт в первый семестр нового курса.'
+       :'Открыть второй семестр на этом курсе? Журнал сохранится, а список студентов перейдёт во второй семестр.'
+     if(!confirm(message))return
+   }
+   const rows=calc()
+   if(action==='generate'&&!rows.length)return toast('Добавьте студента')
+   const buttons=[...f.querySelectorAll('button'),ev.submitter]
+   buttons.forEach(button=>button.disabled=true)
+   try{
+     const payload={...formData(f),rows,id,version:r.version}
+     if(!legacy)payload.journal=readJournal()
+     const res=await api(action,payload)
+     await loadGroups()
+     journalDirty=false
+     openGroup(res.id)
+     toast(res.msg)
+     if(action==='generate')$('#group-documents').scrollIntoView()
+   }finally{buttons.forEach(button=>button.disabled=false)}
+ }
+}
+function switchSemester(id,previous,select){
+ if(openGroup(id,Number(select.value))===false)select.value=previous
+}
+async function startJournal(id){
+ if(!canLeaveJournal()||!confirm('В новый журнал будут перенесены ФИО. Количество оценок останется в старой ведомости. Продолжить?'))return
+ const res=await api('start_journal',{id,version:find(id).version})
+ journalDirty=false
+ await loadGroups()
+ openGroup(res.id)
+ toast(res.msg)
+}
+function student(row=[]){
+ $('section').insertAdjacentHTML('beforeend',`<div class=student>${field('name','ФИО',row[0])}${[5,4,3,2].map((n,i)=>field('g',n,row[i+1]||0,'number','min=0 max=999 required')).join('')}<output></output><button type=button title="Убрать строку" onclick="if(confirm('Убрать строку?')){this.parentElement.remove();journalDirty=true;calc()}">×</button></div>`)
+ calc()
+}
+function readJournal(){
+ const heads=Array.from(document.querySelectorAll('.subject'))
+ const students=Array.from(document.querySelectorAll('.journal tbody tr'),tr=>[
+   tr.querySelector('.student-name input').value,
+   Array.from(tr.querySelectorAll('.primary-result'),field=>field.value),
+   heads.map((_,j)=>tr.querySelector('.retake[data-subject="'+j+'"]')?.value||''),
+ ])
+ return {subjects:heads.map(th=>th.querySelector('input').value),
+         kinds:heads.map(th=>th.querySelector('select').value),students}
+}
+const resultKinds={exam:'Экзамен',credit:'Зачёт',graded:'Зачёт с оценкой'}
+function gradeCell(value,label,css,j){
+ return `<td><input class="grade result ${css}" data-subject="${j}" inputmode=numeric maxlength=1 pattern="[2-5]" aria-label="${label}" value="${e(value)}" onkeydown="gradeKey(event)"></td>`
+}
+function paintJournal(journal){
+ const kinds=journal.kinds||journal.subjects.map(()=> 'exam')
+ const heading=journal.subjects.map((name,j)=>{
+   const kind=kinds[j]
+   const options=Object.entries(resultKinds).map(([key,label])=>`<option value="${key}" ${key===kind?'selected':''}>${label}</option>`).join('')
+   return `<th class=subject colspan="${kind==='exam'?2:1}">
+      <input required aria-label="Дисциплина ${j+1}" value="${e(name)}">
+      <select aria-label="Вид аттестации ${j+1}" onchange="changeKind(${j},'${kind}',this)">${options}</select>
+      <button type=button title="Убрать дисциплину" onclick="removeSubject(${j})">×</button></th>`
+ }).join('')
+ const subheading=kinds.map(kind=>kind==='exam'
+   ?'<th class=subhead>В сессию</th><th class=subhead>Пересдача</th>'
+   :`<th class=subhead>${kind==='credit'?'Результат':'Оценка'}</th>`).join('')
+ const body=journal.students.map(([name,grades,retakes=[]],i)=>{
+   const results=kinds.map((kind,j)=>{
+     if(kind==='credit'){
+       const options=[['','—'],['pass','Зачтено'],['fail','Не зачтено']].map(([key,label])=>`<option value="${key}" ${grades[j]===key?'selected':''}>${label}</option>`).join('')
+       return `<td><select class="credit result primary-result" aria-label="Зачёт, строка ${i+1}, дисциплина ${j+1}" onkeydown="gradeKey(event)">${options}</select></td>`
+     }
+     let cells=gradeCell(grades[j],`Оценка, строка ${i+1}, дисциплина ${j+1}`,'primary-result',j)
+     if(kind==='exam')cells+=gradeCell(retakes[j],`Пересдача, строка ${i+1}, дисциплина ${j+1}`,'retake',j)
+     return cells
+   }).join('')
+   return `<tr><td class=number>${i+1}</td><td class=student-name><input required aria-label="ФИО студента ${i+1}" value="${e(name)}"></td>
+    ${results}<td><output></output></td><td><button type=button title="Убрать студента" onclick="if(confirm('Убрать строку?')){this.closest('tr').remove();journalDirty=true;paintJournal(readJournal())}">×</button></td></tr>`
+ }).join('')
+ $('.journal-scroll').innerHTML=`<table class=journal><thead><tr><th class=number rowspan=2>№</th><th class=student-name rowspan=2>ФИО</th>${heading}<th rowspan=2>Стипендия</th><th rowspan=2></th></tr>
+ <tr>${subheading}</tr></thead><tbody>${body}</tbody></table>`
+ calc()
+}
+function changeKind(index,oldKind,select){
+ const journal=readJournal()
+ const newKind=select.value
+ const removesResult=(oldKind==='credit')!==(newKind==='credit')
+ const losesData=journal.students.some(([,grades,retakes])=>retakes[index]||(removesResult&&grades[index]))
+ if(losesData&&!confirm('При смене вида часть результатов этой дисциплины будет очищена. Продолжить?')){
+   select.value=oldKind
+   return
+ }
+ for(const [,grades,retakes] of journal.students){
+   if(removesResult)grades[index]=''
+   if(newKind!=='exam')retakes[index]=''
+ }
+ journalDirty=true
+ paintJournal(journal)
+}
+function addStudent(){
+ journalDirty=true
+ if(legacy)return student()
+ const journal=readJournal()
+ journal.students.push(['',[]])
+ paintJournal(journal)
+ $('.journal tbody tr:last-child input').focus()
+}
+function addSubject(){
+ const journal=readJournal()
+ if(journal.subjects.length>=100)return toast('Доступно до 100 дисциплин')
+ journal.subjects.push('Дисциплина '+(journal.subjects.length+1))
+ journal.kinds.push('exam')
+ journalDirty=true
+ paintJournal(journal)
+}
+function removeSubject(index){
+ const journal=readJournal()
+ if(journal.students.some(([,grades,retakes])=>grades[index]||retakes[index])&&!confirm('Удалить дисциплину вместе с оценками?'))return
+ journalDirty=true
+ journal.subjects.splice(index,1)
+ journal.kinds.splice(index,1)
+ journal.students.forEach(([,grades,retakes])=>{grades.splice(index,1);retakes.splice(index,1)})
+ paintJournal(journal)
+}
+function gradeKey(event){
+ if(event.key!=='Enter')return
+ event.preventDefault()
+ const row=event.target.closest('tr')
+ const index=Array.from(row.querySelectorAll('.result')).indexOf(event.target)
+ row.nextElementSibling?.querySelectorAll('.result')[index]?.focus()
+}
+function updateJournalSummary(journal){
+ const body=journal.subjects.map((subject,i)=>{
+   const results=journal.students.map(([,grades])=>grades[i])
+   return `<tr><td>${e(subject)}</td>${['5','4','3','2','pass','fail'].map(key=>`<td>${results.filter(v=>v===key).length}</td>`).join('')}<td>${results.filter(v=>!v).length}</td></tr>`
+ }).join('')
+ $('#journal-summary').innerHTML=`<table class=summary-table><thead><tr><th>Дисциплина</th><th>5</th><th>4</th><th>3</th><th>2</th><th>Зачтено</th><th>Не зачтено</th><th>Без результата</th></tr></thead><tbody>${body}</tbody></table>`
+}
+function calc(){
+ if(!legacy){
+   let total=0,count=0
+   const journal=readJournal()
+   updateJournalSummary(journal)
+   const outputs=document.querySelectorAll('.journal output')
+   const rows=journal.students.map(([name,grades],i)=>{
+     const counts=['5','4','3','2'].map(n=>grades.filter(value=>value===n).length)
+     const [a,b,c,d]=counts
+     const amount=c+d||(!a&&!b)?0:b?journalRates[0]:journalRates[1]
+     outputs[i].value=a+b+c+d?amount+' ₽':'—'
+     total+=amount
+     if(amount)count++
+     return [name,...counts]
+   })
+   $('#total').textContent='Получателей: '+count+' из '+rows.length+'   ·   '+total.toLocaleString('ru')+' ₽'
+   return rows
+ }
+ let total=0,count=0
+ let rows=Array.from(document.querySelectorAll('.student'),el=>{
+ let row=Array.from(el.querySelectorAll('input'),x=>x.value)
+ let [a,b,c,d]=row.slice(1).map(Number)
+ let amount=c+d||!a&&!b?0:b?D.cfg.basic:D.cfg.high
+ el.querySelector('output').value=a+b+c+d?amount+' ₽':'—'
+ total+=amount;if(amount)count++;return row
+ })
+ $('#total').textContent='Получателей: '+count+' из '+rows.length+'   ·   '+total.toLocaleString('ru')+' ₽'
+ return rows
+}
+go(0)
+setInterval(()=>{if(page===0&&!modal.open&&!$('details[open]')){D.now+=60;show()}},60000)
+</script></html>
